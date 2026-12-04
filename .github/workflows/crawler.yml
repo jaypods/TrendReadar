@@ -213,3 +213,28 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy cloudflare_dist --project-name=${{ secrets.CLOUDFLARE_PROJECT_NAME }}
+
+      - name: Prepare latest report for GitHub Pages
+        run: |
+          test -s output/index.html
+          mkdir -p "$RUNNER_TEMP/report-site"
+          cp output/index.html "$RUNNER_TEMP/report-site/index.html"
+
+      - name: Upload report only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/report-site
+
+  publish-report:
+    needs: crawl
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish latest report to GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@v4
